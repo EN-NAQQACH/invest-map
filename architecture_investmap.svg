@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="1680" height="1120" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1680 1120" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>Architecture technique InvestMap</title>
+	<desc>Schéma des utilisateurs, de l'interface React, des services FastAPI et des données du MVP InvestMap.</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1680" height="1120"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-1120)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1680" height="1120" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="0" y="1112" width="1680" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<circle cx="93" cy="1049" r="24" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<rect x="80" y="1036" width="6" height="13" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="90" y="1036" width="6" height="20" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="100" y="1036" width="6" height="27" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,96%,89%); fill-rule: evenodd;"/>
+			<text x="132" y="1056" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 16px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,2112) scale(1,-1)">INVESTMAP</text>
+			<text x="70" y="996" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 35px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1992) scale(1,-1)">Architecture technique de la plateforme</text>
+			<text x="72" y="969" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 16px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,1938) scale(1,-1)">Vue du MVP actuel  •  du parcours utilisateur aux données et services</text>
+			<rect x="1412" y="1032" width="197" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(90%,96%,93%); fill-rule: evenodd;"/>
+			<text x="1425" y="1045" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,2090) scale(1,-1)">MVP ACTUEL</text>
+			<path d="M 70,950 L 1610,950 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<path d="M 315,835 L 315,814 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2.2;"/>
+			<polygon points="309 815, 321 815, 315 806" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 840,835 L 840,814 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2.2;"/>
+			<polygon points="834 815, 846 815, 840 806" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 1365,835 L 1365,814 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2.2;"/>
+			<polygon points="1359 815, 1371 815, 1365 806" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 840,668 L 840,616 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2.5;"/>
+			<polygon points="834 617, 846 617, 840 608" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 315,269 L 315,214 Z" style="stroke: rgb(19%,42%,61%); stroke-linecap: butt; stroke-width: 2.3;"/>
+			<polygon points="309 215, 321 215, 315 206" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(19%,42%,61%); fill-rule: evenodd;"/>
+			<path d="M 840,269 L 840,214 Z" style="stroke: rgb(5%,52%,49%); stroke-linecap: butt; stroke-width: 2.3;"/>
+			<polygon points="834 215, 846 215, 840 206" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,52%,49%); fill-rule: evenodd;"/>
+			<path d="M 1365,269 L 1365,214 Z" style="stroke: rgb(65%,42%,8%); stroke-linecap: butt; stroke-width: 2.3; stroke-dasharray: 5, 5;"/>
+			<polygon points="1359 215, 1371 215, 1365 206" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(65%,42%,8%); fill-rule: evenodd;"/>
+			<rect x="73" y="830" width="490" height="92" rx="15" ry="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="70" y="835" width="490" height="92" rx="15" ry="15" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="70" y="835" width="7" height="92" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<circle cx="104" cy="896" r="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,96%,93%); fill-rule: evenodd;"/>
+			<circle cx="104" cy="901" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 94,885 L 114,885 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2;"/>
+			<text x="132" y="897" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 16px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1794) scale(1,-1)">PORTEUR DE PROJET</text>
+			<text x="132" y="870" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 14px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,1740) scale(1,-1)">Dépose un projet, un PDF et un pitch vidéo</text>
+			<rect x="598" y="830" width="490" height="92" rx="15" ry="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="595" y="835" width="490" height="92" rx="15" ry="15" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="595" y="835" width="7" height="92" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,52%,49%); fill-rule: evenodd;"/>
+			<circle cx="629" cy="896" r="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(91%,96%,96%); fill-rule: evenodd;"/>
+			<circle cx="629" cy="901" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,52%,49%); fill-rule: evenodd;"/>
+			<path d="M 619,885 L 639,885 Z" style="stroke: rgb(5%,52%,49%); stroke-linecap: butt; stroke-width: 2;"/>
+			<text x="657" y="897" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 16px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1794) scale(1,-1)">INVESTISSEUR</text>
+			<text x="657" y="870" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 14px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,1740) scale(1,-1)">Explore, interroge les dossiers et contacte</text>
+			<rect x="1123" y="830" width="490" height="92" rx="15" ry="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="1120" y="835" width="490" height="92" rx="15" ry="15" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="1120" y="835" width="7" height="92" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(19%,42%,61%); fill-rule: evenodd;"/>
+			<circle cx="1154" cy="896" r="15" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(92%,96%,98%); fill-rule: evenodd;"/>
+			<circle cx="1154" cy="901" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(19%,42%,61%); fill-rule: evenodd;"/>
+			<path d="M 1144,885 L 1164,885 Z" style="stroke: rgb(19%,42%,61%); stroke-linecap: butt; stroke-width: 2;"/>
+			<text x="1182" y="897" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 16px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1794) scale(1,-1)">ADMINISTRATEUR</text>
+			<text x="1182" y="870" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 14px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,1740) scale(1,-1)">Valide les profils, projets et vidéos</text>
+			<rect x="73" y="663" width="1540" height="138" rx="19" ry="19" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="70" y="668" width="1540" height="138" rx="19" ry="19" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(96%,98%,96%); fill-rule: evenodd;"/>
+			<rect x="96" y="753" width="145" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(90%,96%,93%); fill-rule: evenodd;"/>
+			<text x="109" y="766" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,1532) scale(1,-1)">INTERFACE</text>
+			<text x="255" y="765" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 20px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1530) scale(1,-1)">Application web responsive</text>
+			<text x="1201" y="766" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,1532) scale(1,-1)">React 19  +  Vite  +  Tailwind CSS</text>
+			<path d="M 96,743 L 1584,743 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<rect x="96" y="694" width="270" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="109" y="707" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1414) scale(1,-1)">Catalogue &amp; filtres</text>
+			<rect x="380" y="694" width="290" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="393" y="707" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1414) scale(1,-1)">Fiches projet &amp; graphiques</text>
+			<rect x="684" y="694" width="241" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="697" y="707" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1414) scale(1,-1)">Pitchs Reels</text>
+			<rect x="939" y="694" width="294" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="952" y="707" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1414) scale(1,-1)">Mise en relation sécurisée</text>
+			<rect x="1247" y="694" width="337" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="1260" y="707" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1414) scale(1,-1)">Assistant &amp; espaces de gestion</text>
+			<rect x="742" y="622" width="196" height="31" rx="15" ry="15" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="762" y="635" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 12px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,1270) scale(1,-1)">API REST · JSON · JWT</text>
+			<rect x="73" y="264" width="1540" height="339" rx="19" ry="19" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="70" y="269" width="1540" height="339" rx="19" ry="19" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="96" y="554" width="162" height="33" rx="9" ry="9" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(90%,96%,93%); fill-rule: evenodd;"/>
+			<text x="109" y="567" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,1134) scale(1,-1)">SERVEUR API</text>
+			<text x="274" y="566" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 20px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,1132) scale(1,-1)">FastAPI  •  logique métier et contrôles d'accès</text>
+			<text x="1229" y="567" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,1134) scale(1,-1)">Python  +  SQLAlchemy</text>
+			<path d="M 96,545 L 1584,545 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<rect x="96" y="372" width="350" height="153" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="125" cy="495" r="18" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,96%,93%); fill-rule: evenodd;"/>
+			<text x="116" y="493" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,986) scale(1,-1)">01</text>
+			<text x="153" y="496" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 17px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,992) scale(1,-1)">Accès &amp; sécurité</text>
+			<path d="M 114,470 L 428,470 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="115" y="442" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,884) scale(1,-1)">JWT · 3 rôles · habilitations</text>
+			<text x="115" y="415" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,830) scale(1,-1)">Validation des investisseurs</text>
+			<rect x="470" y="372" width="350" height="153" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="499" cy="495" r="18" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(91%,96%,96%); fill-rule: evenodd;"/>
+			<text x="490" y="493" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(5%,52%,49%); stroke:none;" transform="translate(0,986) scale(1,-1)">02</text>
+			<text x="527" y="496" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 17px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,992) scale(1,-1)">Projets &amp; modération</text>
+			<path d="M 488,470 L 802,470 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="489" y="442" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,884) scale(1,-1)">Fiches, versions et publication</text>
+			<text x="489" y="415" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,830) scale(1,-1)">Demandes de mise en relation</text>
+			<rect x="844" y="372" width="350" height="153" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="873" cy="495" r="18" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(92%,96%,98%); fill-rule: evenodd;"/>
+			<text x="864" y="493" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(19%,42%,61%); stroke:none;" transform="translate(0,986) scale(1,-1)">03</text>
+			<text x="901" y="496" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 17px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,992) scale(1,-1)">Documents &amp; médias</text>
+			<path d="M 862,470 L 1176,470 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="863" y="442" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,884) scale(1,-1)">Dépôt PDF / MP4 · extraction pypdf</text>
+			<text x="863" y="415" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,830) scale(1,-1)">Faits, résumé et contrôle</text>
+			<rect x="1218" y="372" width="350" height="153" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="1247" cy="495" r="18" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,96%,89%); fill-rule: evenodd;"/>
+			<text x="1238" y="493" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 13px;fill: rgb(65%,42%,8%); stroke:none;" transform="translate(0,986) scale(1,-1)">04</text>
+			<text x="1275" y="496" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 17px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,992) scale(1,-1)">Assistant documentaire</text>
+			<path d="M 1236,470 L 1550,470 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="1237" y="442" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,884) scale(1,-1)">Recherche de passages autorisés</text>
+			<text x="1237" y="415" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,830) scale(1,-1)">Réponses avec citations de pages</text>
+			<rect x="96" y="294" width="1488" height="58" rx="12" ry="12" style="stroke: none; stroke-linecap: butt; stroke-width: 1.3; fill: rgb(96%,98%,96%); fill-rule: evenodd;"/>
+			<text x="117" y="333" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 11px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,666) scale(1,-1)">FLUX DOCUMENTAIRE</text>
+			<text x="117" y="311" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,622) scale(1,-1)">PDF</text>
+			<text x="223" y="312" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,624) scale(1,-1)">Extraction paginée</text>
+			<text x="498" y="312" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,624) scale(1,-1)">Faits + synthèse</text>
+			<text x="759" y="312" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,624) scale(1,-1)">Passages indexés</text>
+			<text x="1057" y="312" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 14px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,624) scale(1,-1)">Réponse citée</text>
+			<path d="M 190,317 L 209,317 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="203 322, 203 312, 212 317" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 466,317 L 485,317 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="479 322, 479 312, 488 317" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 724,317 L 743,317 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="737 322, 737 312, 746 317" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<path d="M 1017,317 L 1036,317 Z" style="stroke: rgb(3%,48%,33%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="1030 322, 1030 312, 1039 317" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(3%,48%,33%); fill-rule: evenodd;"/>
+			<rect x="227" y="225" width="176" height="28" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="240" y="237" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 11px;fill: rgb(19%,42%,61%); stroke:none;" transform="translate(0,474) scale(1,-1)">SQLAlchemy</text>
+			<rect x="747" y="225" width="187" height="28" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="760" y="237" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 11px;fill: rgb(5%,52%,49%); stroke:none;" transform="translate(0,474) scale(1,-1)">Lecture / écriture</text>
+			<rect x="1247" y="225" width="238" height="28" rx="14" ry="14" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="1260" y="237" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 11px;fill: rgb(65%,42%,8%); stroke:none;" transform="translate(0,474) scale(1,-1)">Si activé hors mode démo</text>
+			<rect x="73" y="57" width="490" height="144" rx="16" ry="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="70" y="62" width="490" height="144" rx="16" ry="16" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="70" y="201" width="490" height="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(19%,42%,61%); fill-rule: evenodd;"/>
+			<circle cx="107" cy="172" r="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(92%,96%,98%); fill-rule: evenodd;"/>
+			<text x="97" y="163" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 21px;fill: rgb(19%,42%,61%); stroke:none;" transform="translate(0,326) scale(1,-1)">•</text>
+			<text x="135" y="179" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 12px;fill: rgb(19%,42%,61%); stroke:none;" transform="translate(0,358) scale(1,-1)">BASE DE DONNÉES</text>
+			<text x="94" y="137" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 19px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,274) scale(1,-1)">SQLite en local</text>
+			<text x="94" y="113" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,226) scale(1,-1)">Utilisateurs · projets · versions</text>
+			<text x="94" y="89" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,178) scale(1,-1)">Autorisations · journal d'audit</text>
+			<rect x="598" y="57" width="490" height="144" rx="16" ry="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="595" y="62" width="490" height="144" rx="16" ry="16" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="595" y="201" width="490" height="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,52%,49%); fill-rule: evenodd;"/>
+			<circle cx="632" cy="172" r="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(91%,96%,96%); fill-rule: evenodd;"/>
+			<text x="622" y="163" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 21px;fill: rgb(5%,52%,49%); stroke:none;" transform="translate(0,326) scale(1,-1)">•</text>
+			<text x="660" y="179" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 12px;fill: rgb(5%,52%,49%); stroke:none;" transform="translate(0,358) scale(1,-1)">FICHIERS</text>
+			<text x="619" y="137" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 19px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,274) scale(1,-1)">Stockage privé sur disque</text>
+			<text x="619" y="113" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,226) scale(1,-1)">PDF dans storage/documents</text>
+			<text x="619" y="89" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,178) scale(1,-1)">MP4 dans storage/reels</text>
+			<rect x="1123" y="57" width="490" height="144" rx="16" ry="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,92%); fill-rule: evenodd;"/>
+			<rect x="1120" y="62" width="490" height="144" rx="16" ry="16" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.3; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="1120" y="201" width="490" height="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(65%,42%,8%); fill-rule: evenodd;"/>
+			<circle cx="1157" cy="172" r="16" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,96%,89%); fill-rule: evenodd;"/>
+			<text x="1147" y="163" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 21px;fill: rgb(65%,42%,8%); stroke:none;" transform="translate(0,326) scale(1,-1)">•</text>
+			<text x="1185" y="179" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 12px;fill: rgb(65%,42%,8%); stroke:none;" transform="translate(0,358) scale(1,-1)">SERVICE OPTIONNEL</text>
+			<text x="1144" y="137" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 19px;fill: rgb(6%,14%,11%); stroke:none;" transform="translate(0,274) scale(1,-1)">OpenAI, si configuré</text>
+			<text x="1144" y="113" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,226) scale(1,-1)">Assistant : génération de réponse</text>
+			<text x="1144" y="89" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 13px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,178) scale(1,-1)">Sinon, réponse déterministe en démo</text>
+			<path d="M 70,40 L 1610,40 Z" style="stroke: rgb(86%,91%,88%); stroke-linecap: butt; stroke-width: 1.2;"/>
+			<text x="72" y="19" style="font-family: Arial, sans-serif; font-weight: 400; font-size: 12px;fill: rgb(34%,43%,40%); stroke:none;" transform="translate(0,38) scale(1,-1)">Architecture issue du code actuel  •  SQLite en local, PostgreSQL dans la configuration Docker.</text>
+			<text x="1462" y="19" style="font-family: Arial, sans-serif; font-weight: 700; font-size: 12px;fill: rgb(3%,48%,33%); stroke:none;" transform="translate(0,38) scale(1,-1)">INVESTMAP  /  01</text>
+		</g>
+	</g>
+</svg>

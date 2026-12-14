@@ -1,0 +1,39 @@
+# InvestMap - workflow et architecture cible
+
+## Parcours complet avec IA et agents
+
+![Parcours InvestMap avec quatre agents de préparation et assistant IA](workflow_ia_agents_investmap.png)
+
+[Ouvrir la version vectorielle du parcours](workflow_ia_agents_investmap.svg). Les quatre agents préparent le dossier sous contrôle du porteur ; l'assistant RAG répond ensuite à l'investisseur autorisé à partir des passages du PDF. Ce schéma représente la **vision cible**.
+
+## Vue architecture et technologies
+
+![Workflow et architecture cible InvestMap](workflow_architecture_investmap.png)
+
+Ce schéma combine le **parcours des utilisateurs** avec les technologies responsables de chaque étape. Il décrit la **vision cible**, et non l'état complet du MVP actuel. Le [schéma du MVP](architecture_investmap.png) présente séparément les composants déjà codés.
+
+## 1. Accès à la plateforme
+
+Le porteur, l'investisseur et l'administrateur utilisent une interface **React + TypeScript** adaptée à leur rôle. **Supabase Auth** gère la connexion et émet les jetons. **FastAPI** vérifie ces jetons, les droits sur chaque projet et les données envoyées par l'interface. **PostgreSQL** conserve les fiches, les faits, les passages des documents et les autorisations ; un **stockage privé** conserve les PDF et les vidéos.
+
+## 2. Préparation et publication d'un projet
+
+1. Le porteur crée une fiche avec la région, le secteur et le financement demandé en **DH**.
+2. Il dépose son business plan PDF et, éventuellement, un pitch vidéo vertical **9:16**. Les fichiers restent associés au projet et enregistrés dans un stockage privé.
+3. FastAPI déclenche directement la lecture. **pypdf** lit les PDF textuels ; un **OCR local** est prévu pour les pages scannées. Les numéros de page sont conservés.
+4. Quatre étapes spécialisées préparent la fiche : **lecture**, **extraction des faits**, **synthèse** et **contrôle des informations manquantes ou incohérentes**. Le modèle local **Qwen3:8b**, exécuté par Ollama, est prévu pour l'extraction et la rédaction. Chaque fait important doit être lié à son passage source.
+5. Le porteur vérifie et corrige les informations proposées. L'administrateur approuve le projet et la vidéo ou demande des corrections. La publication rend les éléments approuvés visibles dans le catalogue.
+
+## 3. Découverte et assistant investisseur
+
+1. Un visiteur parcourt les projets publiés et les reels. Un investisseur se connecte pour accéder aux actions réservées à son rôle.
+2. Avant une question portant sur un dossier confidentiel, FastAPI vérifie la validation de l'investisseur et son autorisation pour **ce projet**.
+3. L'assistant retrouve uniquement les passages autorisés, avec le nom du document et le numéro de page.
+4. **Qwen3:8b** rédige une réponse à partir de ces passages. Une vérification des références doit empêcher d'afficher une affirmation sans source ; si le dossier ne contient pas la réponse, l'assistant indique que l'information est absente.
+5. L'investisseur peut demander une mise en relation ; le porteur accepte ou refuse la demande.
+
+## 4. Différence avec le MVP actuel
+
+Le MVP utilise **React en JavaScript/JSX**, **FastAPI**, **SQLite**, des fichiers enregistrés localement, **pypdf** pour les PDF textuels et une recherche de passages **par mots-clés**. L'assistant cite les extraits en mode démo et peut utiliser Groq si une clé est configurée ; les identifiants de sources renvoyés par le modèle sont vérifiés côté serveur. **TypeScript, Supabase Auth/Storage, PostgreSQL en exploitation locale, OCR et Qwen3:8b** restent à intégrer. Les quatre étapes du traitement PDF actuel ne sont pas quatre agents IA autonomes.
+
+Le workflow cible **n'inclut ni Redis/Celery ni Docling** : FastAPI déclenche directement la préparation du dossier.

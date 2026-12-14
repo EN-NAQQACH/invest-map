@@ -1,0 +1,269 @@
+import json
+import uuid
+from typing import Optional, List
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models.user import User
+from app.models.project import Project
+from app.models.version import ProjectVersion
+from app.models.reel import Reel
+from app.models.authorization import InvestorAuthorization
+from app.models.audit_log import AuditLog
+from app.models.document import Document
+from app.routers.auth import get_current_admin
+from app.routers.projects import project_to_dict
+from app.routers.reels import reel_to_dict
+
+router = APIRouter(prefix="/admin", tags=["Administration"])
+
+class ProjectReviewRequest(BaseModel):
+    decision: str  # approve, request_changes
+    admin_notes: Optional[str] = None
+
+class ReelReviewRequest(BaseModel):
+    decision: str  # approve, request_changes
+    admin_notes: Optional[str] = None
+
+class InvestorValidationRequest(BaseModel):
+    status: str  # validated, rejected
+    notes: Optional[str] = None
+
+class AuthorizationGrantRequest(BaseModel):
+    investor_id: str
+    project_id: str
+    action: str  # grant, revoke
+    notes: Optional[str] = None
+
+@router.get("/pending-projects")
+def get_pending_projects(
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    projects = (
+        db.query(Project)
+        .filter(Project.status.in_(["submitted", "changes_requested"]))
+        .order_by(Project.updated_at.desc())
+        .all()
+    )
+    return [project_to_dict(p, admin, db) for p in projects]
+
+@router.post("/projects/{project_id}/review")
+def review_project(
+    project_id: str,
+    data: ProjectReviewRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet introuvable")
+
+    version = db.query(ProjectVersion).filter(ProjectVersion.id == project.current_version_id).first()
+    if not version:
+        raise HTTPException(status_code=404, detail="Version introuvable")
+
+    if data.decision == "approve":
+        project.status = "published"
+        version.status = "published"
+        version.admin_notes = None
+    elif data.decision == "request_changes":
+        project.status = "changes_requested"
+        version.status = "changes_requested"
+        version.admin_notes = data.admin_notes or "Corrections nécessaires demandées par l'administrateur."
+    else:
+        raise HTTPException(status_code=400, detail="Décision invalide ('approve' ou 'request_changes').")
+
+    db.add(AuditLog(
+        actor_id=admin.id,
+        action=f"project_{data.decision}",
+        entity_type="project",
+        entity_id=project.id,
+        details_json=json.dumps({"decision": data.decision, "admin_notes": data.admin_notes})
+    ))
+
+    db.commit()
+    db.refresh(project)
+    return project_to_dict(project, admin, db)
+
+@router.get("/pending-reels")
+def get_pending_reels(
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    reels = (
+        db.query(Reel)
+        .filter(Reel.status.in_(["submitted", "changes_requested"]))
+        .order_by(Reel.updated_at.desc())
+        .all()
+    )
+    return [reel_to_dict(r) for r in reels]
+
+@router.post("/reels/{reel_id}/review")
+def review_reel(
+    reel_id: str,
+    data: ReelReviewRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    reel = db.query(Reel).filter(Reel.id == reel_id).first()
+    if not reel:
+        raise HTTPException(status_code=404, detail="Reel introuvable")
+
+    project = db.query(Project).filter(Project.id == reel.project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet lié introuvable")
+
+    if data.decision == "approve":
+        # Règle stricte 4.1 : Publier le Reel UNIQUEMENT lorsque sa fiche projet est publiée
+        if project.status != "published":
+            raise HTTPException(
+                status_code=400,
+                detail="Impossible de publier le Reel : la fiche du projet parent doit d'abord être validée et publiée."
+            )
+        
+        # S'assurer qu'un seul reel est publié à la fois pour ce projet
+        db.query(Reel).filter(
+            Reel.project_id == project.id,
+            Reel.id != reel.id,
+            Reel.status == "published"
+        ).update({"status": "withdrawn"})
+
+        reel.status = "published"
+        reel.admin_notes = None
+    elif data.decision == "request_changes":
+        reel.status = "changes_requested"
+        reel.admin_notes = data.admin_notes or "Corrections demandées sur le Reel."
+    else:
+        raise HTTPException(status_code=400, detail="Décision invalide.")
+
+    db.add(AuditLog(
+        actor_id=admin.id,
+        action=f"reel_{data.decision}",
+        entity_type="reel",
+        entity_id=reel.id,
+        details_json=json.dumps({"decision": data.decision, "admin_notes": data.admin_notes})
+    ))
+
+    db.commit()
+    db.refresh(reel)
+    return reel_to_dict(reel, project)
+
+@router.get("/investors")
+def list_investors(
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    investors = db.query(User).filter(User.role == "investisseur").all()
+    return [
+        {
+            "id": u.id,
+            "email": u.email,
+            "full_name": u.full_name,
+            "investor_status": u.investor_status,
+            "organization": u.organization,
+            "is_mre": u.is_mre,
+            "created_at": u.created_at.isoformat() if u.created_at else None
+        }
+        for u in investors
+    ]
+
+@router.post("/investors/{investor_id}/validate")
+def validate_investor(
+    investor_id: str,
+    data: InvestorValidationRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    investor = db.query(User).filter(User.id == investor_id, User.role == "investisseur").first()
+    if not investor:
+        raise HTTPException(status_code=404, detail="Investisseur introuvable")
+
+    if data.status not in ("validated", "rejected"):
+        raise HTTPException(status_code=400, detail="Statut invalide")
+
+    investor.investor_status = data.status
+
+    db.add(AuditLog(
+        actor_id=admin.id,
+        action=f"investor_{data.status}",
+        entity_type="user",
+        entity_id=investor.id,
+        details_json=json.dumps({"notes": data.notes})
+    ))
+
+    db.commit()
+    return {"id": investor.id, "email": investor.email, "investor_status": investor.investor_status}
+
+@router.post("/authorizations")
+def manage_authorization(
+    data: AuthorizationGrantRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    investor = db.query(User).filter(User.id == data.investor_id).first()
+    project = db.query(Project).filter(Project.id == data.project_id).first()
+    if not investor or not project:
+        raise HTTPException(status_code=404, detail="Investisseur ou projet introuvable")
+
+    auth = db.query(InvestorAuthorization).filter(
+        InvestorAuthorization.investor_id == data.investor_id,
+        InvestorAuthorization.project_id == data.project_id
+    ).first()
+
+    if data.action == "grant":
+        if investor.investor_status != "validated":
+            raise HTTPException(
+                status_code=400,
+                detail="L'investisseur doit être validé avant de lui octroyer l'accès aux documents confidentiels."
+            )
+        if not auth:
+            auth = InvestorAuthorization(
+                id=str(uuid.uuid4()),
+                investor_id=data.investor_id,
+                project_id=data.project_id,
+                status="granted",
+                granted_by=admin.id,
+                notes=data.notes
+            )
+            db.add(auth)
+        else:
+            auth.status = "granted"
+            auth.notes = data.notes
+    elif data.action == "revoke":
+        if auth:
+            auth.status = "revoked"
+    else:
+        raise HTTPException(status_code=400, detail="Action inconnue ('grant' ou 'revoke')")
+
+    db.add(AuditLog(
+        actor_id=admin.id,
+        action=f"authorization_{data.action}",
+        entity_type="authorization",
+        entity_id=data.project_id,
+        details_json=json.dumps({"investor_id": data.investor_id, "action": data.action})
+    ))
+
+    db.commit()
+    return {"status": auth.status if auth else "revoked"}
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin)
+):
+    logs = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).all()
+    return [
+        {
+            "id": l.id,
+            "actor_id": l.actor_id,
+            "action": l.action,
+            "entity_type": l.entity_type,
+            "entity_id": l.entity_id,
+            "details": json.loads(l.details_json or "{}"),
+            "created_at": l.created_at.isoformat() if l.created_at else None
+        }
+        for l in logs
+    ]

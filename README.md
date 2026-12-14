@@ -1,0 +1,132 @@
+# InvestMap — Plateforme Deal Room & Diaspora MRE
+
+InvestMap est une plateforme d'investissement territorial conçue pour aider les porteurs de projets à fort impact au Maroc à structurer leur dossier, valoriser leur solution et rencontrer des investisseurs qualifiés, avec une attention prioritaire portée à la diaspora des **Marocains résidant à l’étranger (MRE)**.
+
+**Architecture technique :** [MVP actuel](architecture_investmap.png) · [architecture cible simplifiée](architecture_cible_simplifiee.png) · [workflow avec IA et agents](workflow_ia_agents_investmap.png) · [explications](ARCHITECTURE.md).
+
+---
+
+## 🌟 Les 6 Fonctionnalités Centrales du MVP
+
+1. **Dépôt d’un Pitch Deck ou Business Plan PDF** : Téléversement sécurisé avec extraction automatisée.
+2. **Préparation d’une fiche structurée assistée par IA** : Pipeline en 4 étapes (lecture avec pagination, extraction de 7 faits clés, résumé exécutif et audit de cohérence), complétée par une validation humaine.
+3. **Découverte de projets avec filtres multicritères** : Filtrage par région du Maroc (12 régions), secteur d'activité, stade d'avancement et montant recherché (en dirhams marocains, ex : « 800 000 DH »).
+4. **Fiche projet complète & Assistant IA avec citations de pages** : L'assistant documentaire répond aux questions des investisseurs accrédités en citant explicitement le document et le numéro de page source (ex : *Business Plan SmartDrop, page 3*), ou en déclarant formellement que l'information est absente du dossier.
+5. **Demande de mise en relation** : Canal direct entre investisseur et porteur avec protection anti-doublon et gestion d'acceptation/refus par le porteur.
+6. **Fil de Pitchs Reels Verticaux** : Lecteur vidéo vertical (MP4 portrait 9:16 de 60s max) permettant une découverte dynamique et ouvrant directement la fiche du projet.
+
+---
+
+## 🚀 Démarrage Rapide sous Windows (PowerShell)
+
+### Prérequis
+- **Python 3.10+** (inclus dans l'environnement standard)
+- **Node.js 20.19+ ou 22.12+** & npm
+
+### 1. Démarrer le Backend (FastAPI)
+Ouvrez un premier terminal PowerShell dans le dossier du projet. La première fois, créez l'environnement Python et installez les dépendances :
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
+
+Pour utiliser Groq, définissez `GROQ_API_KEY` et `DEMO_MODE=false` dans ce même terminal. Puis démarrez le backend :
+```powershell
+$env:GROQ_API_KEY = "votre-cle-api"
+$env:DEMO_MODE = "false"
+Set-Location backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+*Le backend s'initialise automatiquement avec la base de données SQLite locale, le business plan PDF généré de SmartDrop et les vidéos de démonstration.*
+
+### 2. Démarrer le Frontend (React + Vite)
+Ouvrez un second terminal PowerShell dans le dossier du projet :
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+Ouvrez votre navigateur sur **http://localhost:5173**.
+
+*(Alternativement, le build de production est déjà compilé dans `frontend/dist` et est directement accessible sur **http://127.0.0.1:8000** lorsque le backend tourne seul).*
+
+---
+
+## 🧪 Lancer la Suite de Tests Automatisés
+
+Pour exécuter les 13 tests automatisés couvrant les contrôles d'accès RBAC, la sécurité des citations, la validation des Reels et l'anti-doublon des mises en relation :
+```powershell
+Set-Location -Path "backend"
+python -m pytest -v
+```
+
+## Assistant documentaire RAG
+
+Le PDF est découpé en passages avec leur numéro de page. Lorsqu'un utilisateur autorisé pose une question, le backend recherche localement les passages pertinents uniquement dans les documents de la version du projet à laquelle il a accès. Avec Groq activé, il demande au modèle une réponse avec les identifiants de ses sources. Le backend vérifie ces identifiants avant de renvoyer les citations. Si aucun passage ne répond, il signale l'absence d'information.
+
+Pour activer Groq, créez une clé sur [console.groq.com/keys](https://console.groq.com/keys), puis définissez les variables dans **le terminal qui démarre le backend** :
+
+```powershell
+$env:GROQ_API_KEY = "votre-cle-api"
+$env:DEMO_MODE = "false"
+# Facultatif :
+$env:GROQ_CHAT_MODEL = "openai/gpt-oss-120b"
+Set-Location backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+La clé reste sur le serveur : ne la mettez ni dans `frontend/` ni dans un fichier versionné. La recherche des passages fonctionne localement et ne nécessite pas de clé d'embeddings. Sans clé ou avec `DEMO_MODE=true`, l'assistant affiche directement l'extrait pertinent du dossier, sans génération IA. Redémarrez le backend après toute modification de ces variables. Les PDF scannés sans texte sélectionnable nécessitent une étape OCR avant l'indexation.
+
+---
+
+## 👥 Profils de Démonstration (Sélecteur 1-Clic)
+
+La barre supérieure de l'application permet de basculer instantanément entre les profils de test :
+
+| Profil | Email | Rôle | Description & Droits |
+| :--- | :--- | :--- | :--- |
+| **Amine El Fassi** | `porteur@investmap.ma` | **Porteur** | Fondateur de **SmartDrop** (AgriTech à Fès), profil MRE de retour au Maroc. Gère son projet, dépose des PDF et répond aux investisseurs. |
+| **Karim Tazi** | `investisseur@investmap.ma` | **Investisseur Validé** | Business Angel MRE (Paris/Casablanca). Profil KYC validé avec **autorisation accordée** sur SmartDrop (assistant IA et citations débloqués). |
+| **Mehdi Alami** | `investisseur_pending@investmap.ma` | **Investisseur En Attente** | Profil en attente de validation KYC. Permet de démontrer le blocage de sécurité sur les documents confidentiels. |
+| **Sofia Benjelloun** | `admin@investmap.ma` | **Administrateur** | Modération des projets, validation des Reels de pitch, habilitation des investisseurs et consultation du journal d'audit. |
+
+---
+
+## 📁 Structure du Projet
+
+```
+investmap/
+├── backend/
+│   ├── app/
+│   │   ├── config.py             # Configuration & variables d'environnement
+│   │   ├── database.py           # Moteur SQLAlchemy & gestion des sessions
+│   │   ├── main.py               # Application FastAPI, CORS & montage statique
+│   │   ├── models/               # Modèles SQLAlchemy (User, Project, Version, Reel, etc.)
+│   │   ├── routers/              # Endpoints REST (auth, projects, documents, reels, assistant, admin)
+│   │   └── services/             # Pipeline PDF, Assistant avec citations, Générateurs PDF & MP4
+│   ├── tests/                    # Tests unitaires & intégration (13 tests)
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/           # Navbar, ProjectCard, ReelViewer, AssistantChat, Modals
+│   │   ├── api.js                # Client API & gestion des jetons
+│   │   ├── App.jsx               # Application principale et vues
+│   │   └── index.css             # Tailwind CSS & palette InvestMap
+│   ├── package.json
+│   └── vite.config.js
+├── storage/                      # Stockage privé des documents PDF et vidéos MP4
+├── data/                         # Données de référence
+├── .env.example                  # Exemple de variables d'environnement
+├── docker-compose.yml            # Configuration Docker Compose
+├── ARCHITECTURE.md               # Documentation technique et sécurité
+└── DEMO_JURY.md                  # Scénario chronométré pour le jury (3-5 min)
+```
+
+## Vidéos pitch : emplacement et affichage
+
+- **Dossier de stockage :** `storage/reels/` à la racine du projet. Chemin Windows : `C:\Users\hicha\.gemini\antigravity\scratch\investmap\storage\reels\`.
+- **Format recommandé :** `.mp4` avec vidéo H.264 et audio AAC, orientation portrait **9:16** (par exemple 720 × 1280), durée **60 secondes maximum**, taille **50 Mo maximum**. Le serveur accepte également `.mov`, mais MP4 offre une meilleure compatibilité navigateur.
+- **Méthode conseillée :** connectez-vous comme porteur, ouvrez **Mon Espace Porteur**, puis utilisez **Déposer une vidéo** dans la carte du projet concerné. Le fichier est enregistré automatiquement dans `storage/reels/`, associé au projet et envoyé à la validation. Après publication par un administrateur, il apparaît dans **Pitchs Reels** et dans la fiche du projet.
+- **Copie manuelle :** copier uniquement un fichier dans `storage/reels/` ne suffit pas. La plateforme lit aussi la fiche de la vidéo dans la base de données et vérifie son statut de publication ainsi que celui du projet. Pour les vidéos de démonstration déjà référencées, les fichiers sont `storage/reels/smartdrop_reel.mp4` et `storage/reels/argania_reel.mp4`.
+
+Les photographies des projets sont des **photos d’illustration réelles** hébergées par Unsplash. Elles ne représentent pas les entreprises elles-mêmes. Une connexion Internet est nécessaire pour les charger ; les visuels locaux dans `frontend/public/images/projects/` servent de secours. Sources : [irrigation](https://unsplash.com/photos/a-sprinkler-spraying-water-on-a-green-field-6DMht7wYt6g), [solaire](https://unsplash.com/photos/a-large-array-of-solar-panels-in-a-desert-Ss73u_UKr3U), [arganier](https://unsplash.com/photos/VH7rArN3HOY), [logistique](https://unsplash.com/photos/a-white-delivery-truck-parked-in-a-warehouse-M-Owv7Ax-dE), [paiement](https://unsplash.com/photos/a-woman-is-making-a-card-payment-h8uuH7h17Ds).

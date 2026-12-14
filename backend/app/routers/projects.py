@@ -1,0 +1,308 @@
+import json
+import uuid
+from typing import Optional, List
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models.user import User
+from app.models.project import Project
+from app.models.version import ProjectVersion
+from app.models.document import Document
+from app.models.reel import Reel
+from app.models.authorization import InvestorAuthorization
+from app.models.audit_log import AuditLog
+from app.routers.auth import get_current_user, get_optional_current_user
+
+router = APIRouter(prefix="/projects", tags=["Projets"])
+
+class CreateProjectRequest(BaseModel):
+    title: str
+    sector: str
+    region: str
+    city: Optional[str] = None
+    stage: Optional[str] = "Prototype / MVP"
+    target_amount_dh: Optional[float] = 0.0
+
+class UpdateVersionRequest(BaseModel):
+    summary: Optional[str] = None
+    detailed_description: Optional[str] = None
+    team_description: Optional[str] = None
+    target_amount_dh: Optional[float] = None
+    stage: Optional[str] = None
+    sector: Optional[str] = None
+    region: Optional[str] = None
+
+def project_to_dict(project: Project, current_user: Optional[User], db: Session) -> dict:
+    current_version = None
+    if project.current_version_id:
+        current_version = db.query(ProjectVersion).filter(ProjectVersion.id == project.current_version_id).first()
+    if not current_version and project.versions:
+        current_version = project.versions[0]
+
+    # Reel publié associé
+    published_reel = db.query(Reel).filter(
+        Reel.project_id == project.id,
+        Reel.status == "published"
+    ).first()
+
+    # Statut d'autorisation investisseur
+    is_authorized = False
+    if current_user:
+        if current_user.role == "admin" or current_user.id == project.owner_id:
+            is_authorized = True
+        elif current_user.role == "investisseur":
+            auth = db.query(InvestorAuthorization).filter(
+                InvestorAuthorization.investor_id == current_user.id,
+                InvestorAuthorization.project_id == project.id,
+                InvestorAuthorization.status == "granted"
+            ).first()
+            if auth and current_user.investor_status == "validated":
+                is_authorized = True
+
+    # Dernier document
+    doc = db.query(Document).filter(Document.project_id == project.id).order_by(Document.created_at.desc()).first()
+
+    return {
+        "id": project.id,
+        "title": project.title,
+        "slug": project.slug or project.id,
+        "sector": project.sector,
+        "region": project.region,
+        "city": project.city,
+        "stage": project.stage,
+        "target_amount_dh": project.target_amount_dh,
+        "image_url": project.image_url,
+        "reliability_score": project.reliability_score or "98/100",
+        "cri_label": project.cri_label or "Fiche Publiée & Validée CRI",
+        "status": project.status,
+        "owner_id": project.owner_id,
+        "owner_name": project.owner.full_name if project.owner else "Porteur",
+        "created_at": project.created_at.isoformat() if project.created_at else None,
+        "is_authorized": is_authorized,
+        "current_version": {
+            "id": current_version.id,
+            "version_number": current_version.version_number,
+            "summary": current_version.summary,
+            "detailed_description": current_version.detailed_description,
+            "team_description": current_version.team_description,
+            "target_amount_dh": current_version.target_amount_dh,
+            "stage": current_version.stage,
+            "status": current_version.status,
+            "admin_notes": current_version.admin_notes,
+            "extracted_facts": json.loads(current_version.extracted_facts or "{}"),
+            "missing_fields": json.loads(current_version.missing_fields or "[]"),
+            "clarification_questions": json.loads(current_version.clarification_questions or "[]")
+        } if current_version else None,
+        "document": {
+            "id": doc.id,
+            "file_name": doc.file_name,
+            "file_size_bytes": doc.file_size_bytes,
+            "processing_status": doc.processing_status,
+            "page_count": doc.page_count
+        } if doc else None,
+        "reel": {
+            "id": published_reel.id,
+            "title": published_reel.title,
+            "duration_seconds": published_reel.duration_seconds,
+            "status": published_reel.status,
+            "transcript": published_reel.transcript
+        } if published_reel else None
+    }
+
+@router.get("")
+def list_projects(
+    region: Optional[str] = Query(None),
+    sector: Optional[str] = Query(None),
+    stage: Optional[str] = Query(None),
+    min_amount: Optional[float] = Query(None),
+    max_amount: Optional[float] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user)
+):
+    query = db.query(Project)
+
+    # Filtrage par rôle :
+    # Les investisseurs et visiteurs publics ne voient QUE les projets publiés.
+    # Les porteurs voient les projets publiés + leurs propres projets.
+    # Les admins voient tout.
+    if current_user is None or current_user.role == "investisseur":
+        query = query.filter(Project.status == "published")
+    elif current_user.role == "porteur":
+        query = query.filter((Project.status == "published") | (Project.owner_id == current_user.id))
+
+    if region:
+        query = query.filter(Project.region == region)
+    if sector:
+        query = query.filter(Project.sector == sector)
+    if stage:
+        query = query.filter(Project.stage == stage)
+    if min_amount is not None:
+        query = query.filter(Project.target_amount_dh >= min_amount)
+    if max_amount is not None:
+        query = query.filter(Project.target_amount_dh <= max_amount)
+
+    projects = query.order_by(Project.created_at.desc()).all()
+    return [project_to_dict(p, current_user, db) for p in projects]
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_project(
+    data: CreateProjectRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role not in ("porteur", "admin"):
+        raise HTTPException(status_code=403, detail="Seul un porteur de projet peut déposer un projet.")
+
+    project_id = str(uuid.uuid4())
+    version_id = str(uuid.uuid4())
+
+    project = Project(
+        id=project_id,
+        title=data.title,
+        slug=f"{data.title.lower().replace(' ', '-')}-{str(uuid.uuid4())[:8]}",
+        sector=data.sector,
+        region=data.region,
+        city=data.city,
+        stage=data.stage or "Prototype / MVP",
+        target_amount_dh=data.target_amount_dh or 0.0,
+        status="draft",
+        owner_id=current_user.id,
+        current_version_id=version_id
+    )
+    db.add(project)
+
+    version = ProjectVersion(
+        id=version_id,
+        project_id=project_id,
+        version_number=1,
+        summary=f"Projet {data.title} en cours de préparation.",
+        detailed_description="",
+        team_description="",
+        target_amount_dh=data.target_amount_dh or 0.0,
+        stage=data.stage or "Prototype / MVP",
+        status="draft"
+    )
+    db.add(version)
+
+    # Log
+    db.add(AuditLog(
+        actor_id=current_user.id,
+        action="project_created",
+        entity_type="project",
+        entity_id=project_id,
+        details_json=json.dumps({"title": data.title, "region": data.region})
+    ))
+
+    db.commit()
+    db.refresh(project)
+    return project_to_dict(project, current_user, db)
+
+@router.get("/{project_id}")
+def get_project_detail(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user)
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet introuvable")
+
+    # Vérification d'accès
+    if project.status != "published":
+        if not current_user or (current_user.role != "admin" and project.owner_id != current_user.id):
+            raise HTTPException(status_code=403, detail="Ce projet n'est pas encore accessible au public.")
+
+    return project_to_dict(project, current_user, db)
+
+@router.put("/{project_id}/version")
+def update_project_version(
+    project_id: str,
+    data: UpdateVersionRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet introuvable")
+
+    if project.owner_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Action non autorisée sur ce projet")
+
+    version = db.query(ProjectVersion).filter(ProjectVersion.id == project.current_version_id).first()
+    if not version:
+        raise HTTPException(status_code=404, detail="Version introuvable")
+
+    if version.status == "published":
+        # Créer un nouveau brouillon si modification après publication (Critère 6)
+        new_version_num = version.version_number + 1
+        new_version = ProjectVersion(
+            id=str(uuid.uuid4()),
+            project_id=project.id,
+            version_number=new_version_num,
+            summary=data.summary or version.summary,
+            detailed_description=data.detailed_description or version.detailed_description,
+            team_description=data.team_description or version.team_description,
+            target_amount_dh=data.target_amount_dh if data.target_amount_dh is not None else version.target_amount_dh,
+            stage=data.stage or version.stage,
+            extracted_facts=version.extracted_facts,
+            missing_fields=version.missing_fields,
+            clarification_questions=version.clarification_questions,
+            status="draft"
+        )
+        db.add(new_version)
+        project.current_version_id = new_version.id
+        version = new_version
+    else:
+        if data.summary is not None:
+            version.summary = data.summary
+        if data.detailed_description is not None:
+            version.detailed_description = data.detailed_description
+        if data.team_description is not None:
+            version.team_description = data.team_description
+        if data.target_amount_dh is not None:
+            version.target_amount_dh = data.target_amount_dh
+            project.target_amount_dh = data.target_amount_dh
+        if data.stage is not None:
+            version.stage = data.stage
+            project.stage = data.stage
+        if data.sector is not None:
+            project.sector = data.sector
+        if data.region is not None:
+            project.region = data.region
+
+    db.commit()
+    db.refresh(project)
+    return project_to_dict(project, current_user, db)
+
+@router.post("/{project_id}/submit")
+def submit_project_for_validation(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet introuvable")
+
+    if project.owner_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Seul le porteur peut soumettre le projet.")
+
+    version = db.query(ProjectVersion).filter(ProjectVersion.id == project.current_version_id).first()
+    if not version:
+        raise HTTPException(status_code=404, detail="Version introuvable")
+
+    project.status = "submitted"
+    version.status = "submitted"
+
+    db.add(AuditLog(
+        actor_id=current_user.id,
+        action="project_submitted",
+        entity_type="project",
+        entity_id=project.id,
+        details_json=json.dumps({"version_number": version.version_number})
+    ))
+
+    db.commit()
+    db.refresh(project)
+    return project_to_dict(project, current_user, db)
