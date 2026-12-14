@@ -1,5 +1,23 @@
 # InvestMap — Plateforme Deal Room & Diaspora MRE
 
+## Configuration Supabase
+
+Le serveur charge le fichier local `.env` à la racine du projet. Avec `INVESTMAP_SUPABASE=true`, FastAPI utilise le schéma privé **investmap** dans PostgreSQL, Supabase Auth et trois espaces Storage privés. Dans le Table Editor, sélectionner le schéma `investmap`. La base SQLite et les fichiers locaux restent une copie de départ, sans synchronisation automatique.
+
+Sur cette machine, pour la première activation du compte administrateur déjà associé à la CLI, ouvrir PowerShell dans ce dossier et exécuter `.\activer_admin.ps1`. Le script compare l’adresse de la session Supabase CLI à celle du profil administrateur et de son identité Auth. Il demande un nouveau mot de passe InvestMap sans l’afficher, puis active uniquement cette identité. Il ne modifie pas le mot de passe du tableau de bord Supabase.
+
+Pour lancer l’application après un arrêt, utiliser `.\start_backend.ps1` et ouvrir [InvestMap en local](http://127.0.0.1:8000). Les anciens profils de démonstration ne permettent pas de se connecter par simple adresse en mode Supabase. Les autres profils importés restent sans identité Auth tant que leur propriétaire n’a pas été vérifié. Les nouvelles inscriptions utilisent la confirmation par e-mail du projet et la validation des investisseurs par l’administrateur.
+
+Les fichiers PDF, les vidéos et les images des projets sont dans `documents`, `reels` et `project-images`. Le backend fournit des liens temporaires aux utilisateurs autorisés. Le catalogue public conserve ses illustrations de secours. Les passages sont stockés dans PostgreSQL et la recherche reste lexicale. La colonne vectorielle est prête pour de futurs embeddings.
+
+### Migration vers un nouveau projet vide
+
+1. Appliquer une seule fois le fichier SQL de `supabase/migrations/` dans une transaction. Attribuer un mot de passe unique au rôle `investmap_api` hors du dépôt.
+2. Configurer le fichier local à partir de `.env.example`, avec le pooler de session du projet sur le port 5432 et les clés serveur. Ne jamais publier ce fichier. Le certificat Supabase pour PostgreSQL est dans `supabase/prod-ca-2021.crt`.
+3. Lancer `.\.venv\Scripts\python.exe -B backend\migrate_supabase.py` uniquement pour une nouvelle destination. Le script contrôle les empreintes des fichiers, refuse une base déjà peuplée et compare les lignes dans une transaction. Il ne crée aucune identité Auth.
+
+La suite de tests utilise une base et des fichiers temporaires. Les instructions ci-dessous concernant SQLite et les profils de démonstration s’appliquent uniquement au mode local.
+
 InvestMap est une plateforme d'investissement territorial conçue pour aider les porteurs de projets à fort impact au Maroc à structurer leur dossier, valoriser leur solution et rencontrer des investisseurs qualifiés, avec une attention prioritaire portée à la diaspora des **Marocains résidant à l’étranger (MRE)**.
 
 **Architecture technique :** [MVP actuel](architecture_investmap.png) · [architecture cible simplifiée](architecture_cible_simplifiee.png) · [workflow avec IA et agents](workflow_ia_agents_investmap.png) · [explications](ARCHITECTURE.md).
