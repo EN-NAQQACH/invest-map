@@ -2,9 +2,11 @@ import json
 import uuid
 from typing import Optional, List
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from app.services import supabase
 import cv2
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
@@ -99,26 +101,28 @@ async def upload_reel(
         )
 
     content = await file.read()
-    file_path, file_size = storage_service.save_reel_video(content, file.filename)
-
-    capture = cv2.VideoCapture(file_path)
-    try:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps = capture.get(cv2.CAP_PROP_FPS)
-        frame_count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
-    finally:
-        capture.release()
+    if len(content) > settings.MAX_VIDEO_SIZE_MB * 1024 * 1024:
+        raise HTTPException(400, "Vidéo trop volumineuse.")
+    with TemporaryDirectory() as directory:
+        local = Path(directory) / ("input.mov" if filename.endswith(".mov") else "input.mp4")
+        local.write_bytes(content)
+        capture = cv2.VideoCapture(str(local))
+        try:
+            width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = capture.get(cv2.CAP_PROP_FPS)
+            frame_count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
+        finally:
+            capture.release()
 
     if width <= 0 or height <= 0 or abs(width / height - 9 / 16) > 0.02:
-        Path(file_path).unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail="La vidéo doit être lisible et au format vertical 9:16 (par exemple 720 × 1280 pixels).")
 
     actual_duration = frame_count / fps if fps > 0 and frame_count > 0 else duration_seconds
     if actual_duration and actual_duration > settings.MAX_VIDEO_DURATION_SECONDS:
-        Path(file_path).unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail=f"La durée du Reel dépasse la limite de {settings.MAX_VIDEO_DURATION_SECONDS} secondes.")
 
+    file_path, file_size = storage_service.save_reel_video(content, file.filename, project.id)
     reel = Reel(
         id=str(uuid.uuid4()),
         project_id=project.id,
@@ -205,6 +209,9 @@ def stream_reel(
             raise HTTPException(status_code=403, detail="Vidéo non publiée ou accès restreint")
         storage_service.verify_signed_token(token, reel_id, "reel")
 
+    if settings.INVESTMAP_SUPABASE:
+        return RedirectResponse(supabase.signed_url(reel.video_path, "reels", 300),
+                                headers={"Cache-Control": "private, no-store"})
     file_path = Path(reel.video_path)
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Fichier vidéo introuvable")

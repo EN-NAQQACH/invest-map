@@ -36,7 +36,7 @@ class StorageService:
         return str(file_path), size
 
     @staticmethod
-    def save_reel_video(file_content: bytes, filename: str) -> tuple[str, int]:
+    def save_reel_video(file_content: bytes, filename: str, project_id: str) -> tuple[str, int]:
         size = len(file_content)
         if size > settings.MAX_VIDEO_SIZE_MB * 1024 * 1024:
             raise HTTPException(
@@ -45,6 +45,11 @@ class StorageService:
             )
         
         safe_filename = f"{int(time.time())}_{filename.replace(' ', '_')}"
+        if settings.INVESTMAP_SUPABASE:
+            mov = filename.lower().endswith(".mov")
+            path = f"reels/{project_id}/{uuid.uuid4()}" + (".mov" if mov else ".mp4")
+            supabase.upload(path, file_content, "video/quicktime" if mov else "video/mp4")
+            return path, size
         file_path = REELS_DIR / safe_filename
         with open(file_path, "wb") as f:
             f.write(file_content)
