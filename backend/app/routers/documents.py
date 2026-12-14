@@ -1,9 +1,10 @@
 import json
 import uuid
-from typing import Optional
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from fastapi.responses import FileResponse, RedirectResponse
+from app.services import supabase
+from app.config import settings
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
@@ -14,7 +15,7 @@ from app.models.authorization import InvestorAuthorization
 from app.models.audit_log import AuditLog
 from app.services.storage import storage_service
 from app.services.pdf_processor import PDFProcessingPipeline
-from app.routers.auth import get_current_user
+from app.routers.auth import get_current_user, get_optional_current_user
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -62,7 +63,7 @@ async def upload_document(
         version = draft
         db.flush()
 
-    file_path, file_size = storage_service.save_document(content, file.filename)
+    file_path, file_size = storage_service.save_document(content, file.filename, project.id, version.id)
 
     document = Document(
         id=str(uuid.uuid4()),
@@ -117,45 +118,40 @@ def reprocess_document(
     result = pipeline.process_document(doc.id, doc.version_id)
     return {"status": "reprocessed", "result": result}
 
+def accessible_document(db: Session, user: User, document_id: str):
+    doc = db.get(Document, document_id)
+    if not doc:
+        raise HTTPException(404, "Document introuvable")
+    project = db.get(Project, doc.project_id)
+    if not project:
+        raise HTTPException(404, "Projet introuvable")
+    if user.role == "admin" or user.id == project.owner_id:
+        return doc
+    if user.role == "investisseur" and user.investor_status == "validated" and project.status == "published":
+        latest = db.query(ProjectVersion).filter_by(project_id=project.id, status="published").order_by(
+            ProjectVersion.version_number.desc()).first()
+        if latest and doc.version_id == latest.id and db.query(InvestorAuthorization).filter_by(
+                investor_id=user.id, project_id=project.id, status="granted").first():
+            return doc
+    raise HTTPException(403, "Accès refusé à cette version du dossier.")
+
+
 @router.get("/{document_id}/download")
 def download_document(
     document_id: str,
-    token: Optional[str] = Query(None),
+    token: str | None = None,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: User | None = Depends(get_optional_current_user)
 ):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document introuvable")
-
-    project = db.query(Project).filter(Project.id == doc.project_id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Projet introuvable")
-
-    # Vérification des autorisations
-    authorized = False
-    if token:
+    if token and not settings.INVESTMAP_SUPABASE:
         payload = storage_service.verify_signed_token(token, document_id, "document")
-        authorized = True
-    elif current_user:
-        if current_user.role == "admin" or project.owner_id == current_user.id:
-            authorized = True
-        elif current_user.role == "investisseur":
-            if current_user.investor_status == "validated":
-                auth = db.query(InvestorAuthorization).filter(
-                    InvestorAuthorization.investor_id == current_user.id,
-                    InvestorAuthorization.project_id == project.id,
-                    InvestorAuthorization.status == "granted"
-                ).first()
-                if auth:
-                    authorized = True
-
-    if not authorized:
-        raise HTTPException(
-            status_code=403,
-            detail="Accès refusé. Vous devez disposer d'une autorisation pour télécharger ce dossier confidentiel."
-        )
-
+        current_user = db.get(User, payload["uid"])
+    if not current_user:
+        raise HTTPException(401, "Authentification requise.")
+    doc = accessible_document(db, current_user, document_id)
+    if settings.INVESTMAP_SUPABASE:
+        return RedirectResponse(supabase.signed_url(doc.file_path, "documents"),
+                                headers={"Cache-Control": "private, no-store"})
     file_path = Path(doc.file_path)
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Fichier physique introuvable sur le serveur")
@@ -172,28 +168,9 @@ def get_signed_download_link(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document introuvable")
-
-    project = db.query(Project).filter(Project.id == doc.project_id).first()
-    if not project:
-        raise HTTPException(status_code=404, detail="Projet introuvable")
-
-    authorized = False
-    if current_user.role == "admin" or project.owner_id == current_user.id:
-        authorized = True
-    elif current_user.role == "investisseur" and current_user.investor_status == "validated":
-        auth = db.query(InvestorAuthorization).filter(
-            InvestorAuthorization.investor_id == current_user.id,
-            InvestorAuthorization.project_id == project.id,
-            InvestorAuthorization.status == "granted"
-        ).first()
-        if auth:
-            authorized = True
-
-    if not authorized:
-        raise HTTPException(status_code=403, detail="Autorisation requise pour générer un lien sécurisé")
+    doc = accessible_document(db, current_user, document_id)
+    if settings.INVESTMAP_SUPABASE:
+        return {"download_url": supabase.signed_url(doc.file_path, "documents"), "expires_in_seconds": 120}
 
     token = storage_service.generate_signed_token(document_id, "document", current_user.id, expires_in_seconds=3600)
     return {

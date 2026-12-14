@@ -1,5 +1,6 @@
 import os
-import shutil
+import uuid
+from app.services import supabase
 import time
 import jwt
 from pathlib import Path
@@ -9,12 +10,13 @@ from app.config import settings
 DOCUMENTS_DIR = settings.STORAGE_PATH / "documents"
 REELS_DIR = settings.STORAGE_PATH / "reels"
 
-DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
-REELS_DIR.mkdir(parents=True, exist_ok=True)
+if not settings.INVESTMAP_SUPABASE:
+    DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
+    REELS_DIR.mkdir(parents=True, exist_ok=True)
 
 class StorageService:
     @staticmethod
-    def save_document(file_content: bytes, filename: str) -> tuple[str, int]:
+    def save_document(file_content: bytes, filename: str, project_id: str, version_id: str) -> tuple[str, int]:
         size = len(file_content)
         if size > settings.MAX_DOCUMENT_SIZE_MB * 1024 * 1024:
             raise HTTPException(
@@ -23,6 +25,10 @@ class StorageService:
             )
         
         safe_filename = f"{int(time.time())}_{filename.replace(' ', '_')}"
+        if settings.INVESTMAP_SUPABASE:
+            path = f"documents/{project_id}/{version_id}/{uuid.uuid4()}.pdf"
+            supabase.upload(path, file_content, "application/pdf")
+            return path, size
         file_path = DOCUMENTS_DIR / safe_filename
         with open(file_path, "wb") as f:
             f.write(file_content)

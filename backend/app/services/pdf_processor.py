@@ -2,6 +2,8 @@ import json
 import re
 from typing import Dict, Any, List, Optional
 from pathlib import Path
+from io import BytesIO
+from app.services import supabase
 from pypdf import PdfReader
 from sqlalchemy.orm import Session
 from app.models.document import Document
@@ -120,11 +122,10 @@ class PDFProcessingPipeline:
         return chunks
 
     def _extract_pages(self, file_path: str) -> Dict[str, str]:
-        path = Path(file_path)
-        if not path.exists():
-            raise FileNotFoundError(f"Fichier introuvable : {file_path}")
-
-        reader = PdfReader(str(path))
+        if settings.INVESTMAP_SUPABASE:
+            reader = PdfReader(BytesIO(supabase.read(file_path, "documents")))
+        else:
+            reader = PdfReader(Path(file_path))
         pages_text: Dict[str, str] = {}
         for idx, page in enumerate(reader.pages):
             text = page.extract_text() or ""

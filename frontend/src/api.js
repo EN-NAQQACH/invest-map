@@ -131,6 +131,11 @@ export const api = {
   },
 
   // Documents
+  documentLink: async (docId) => {
+    const res = await fetch(`${API_BASE}/documents/${docId}/signed-link`, { headers: getHeaders(false) });
+    return (await handleResponse(res)).download_url;
+  },
+
   uploadDocument: async (projectId, file) => {
     const formData = new FormData();
     formData.append('project_id', projectId);

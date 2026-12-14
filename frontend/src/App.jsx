@@ -414,15 +414,20 @@ export default function App() {
                 </div>
 
                 {selectedProject.is_authorized ? (
-                  <a
-                    href={`/api/documents/${selectedProject.document.id}/download`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        window.location.assign(await api.documentLink(selectedProject.document.id));
+                      } catch (error) {
+                        alert(error.message);
+                      }
+                    }}
                     className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Télécharger</span>
-                  </a>
+                  </button>
                 ) : (
                   <span className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg font-bold shrink-0">
                     Accès Deal Room requis
