@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from app.config import settings
-from app.database import init_db
+from app.database import init_db, engine
 from app.services.seed_data import seed_database
 
 from app.routers.auth import router as auth_router
@@ -23,7 +23,8 @@ from app.routers.demo import router as demo_router
 async def lifespan(app: FastAPI):
     # Démarrage : Initialisation de la base de données et des données de démo
     init_db()
-    seed_database(force_reset=False)
+    if not settings.INVESTMAP_SUPABASE:
+        seed_database(force_reset=False)
     yield
 
 app = FastAPI(
@@ -56,15 +57,19 @@ app.include_router(reels_router, prefix=settings.API_V1_PREFIX)
 app.include_router(assistant_router, prefix=settings.API_V1_PREFIX)
 app.include_router(contact_requests_router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin_router, prefix=settings.API_V1_PREFIX)
-app.include_router(demo_router, prefix=settings.API_V1_PREFIX)
+if not settings.INVESTMAP_SUPABASE:
+    app.include_router(demo_router, prefix=settings.API_V1_PREFIX)
 
 @app.get("/api/health")
 def healthcheck():
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SELECT 1")
     return {
         "status": "healthy",
         "service": "InvestMap Backend",
         "demo_mode": settings.DEMO_MODE,
-        "database": "connected"
+        "database": "connected",
+        "supabase": settings.INVESTMAP_SUPABASE
     }
 
 # Servir le build de production frontend s'il existe

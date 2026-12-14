@@ -18,6 +18,8 @@ from app.services.pdf_generator import generate_smartdrop_pdf
 from app.config import settings
 
 def seed_database(force_reset: bool = False):
+    if settings.INVESTMAP_SUPABASE or not settings.DATABASE_URL.startswith("sqlite"):
+        raise RuntimeError("Réinitialisation réservée à la démonstration SQLite locale.")
     init_db()
     db: Session = SessionLocal()
 

@@ -1,16 +1,24 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from app.config import settings
-import os
+from app.config import BASE_DIR, settings
+import ssl
 
 connect_args = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+elif settings.INVESTMAP_SUPABASE:
+    ca = BASE_DIR / "supabase" / "prod-ca-2021.crt"
+    connect_args = {"ssl_context": ssl.create_default_context(cafile=str(ca)), "timeout": 30}
 
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=connect_args,
-    echo=False
+    echo=False,
+    hide_parameters=True,
+    pool_pre_ping=settings.INVESTMAP_SUPABASE,
+    **({"pool_size": 3, "max_overflow": 2, "pool_recycle": 300,
+        "execution_options": {"schema_translate_map": {None: "investmap"}}}
+       if settings.INVESTMAP_SUPABASE else {})
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -35,4 +43,8 @@ def init_db():
     import app.models.contact_request
     import app.models.audit_log
     
-    Base.metadata.create_all(bind=engine)
+    if settings.INVESTMAP_SUPABASE:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT auth_id FROM investmap.users LIMIT 0")
+    else:
+        Base.metadata.create_all(bind=engine)

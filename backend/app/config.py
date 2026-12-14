@@ -1,10 +1,13 @@
 import os
+from dotenv import load_dotenv
 from pydantic import BaseModel
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-STORAGE_DIR = BASE_DIR / "storage"
-DATA_DIR = BASE_DIR / "data"
+if os.getenv("INVESTMAP_TESTING") != "1":
+    load_dotenv(BASE_DIR / ".env", encoding="utf-8-sig")
+STORAGE_DIR = Path(os.getenv("INVESTMAP_STORAGE_PATH", BASE_DIR / "storage"))
+DATA_DIR = Path(os.getenv("INVESTMAP_DATA_PATH", BASE_DIR / "data"))
 
 class Settings(BaseModel):
     PROJECT_NAME: str = "InvestMap API"
@@ -23,7 +26,7 @@ class Settings(BaseModel):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     
-    # Supabase (optional if using cloud, mocked / local SQLite otherwise)
+    INVESTMAP_SUPABASE: bool = os.getenv("INVESTMAP_SUPABASE", "false").lower() == "true"
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
     SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", "")
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -42,3 +45,9 @@ class Settings(BaseModel):
     DATA_PATH: Path = DATA_DIR
 
 settings = Settings()
+if settings.INVESTMAP_SUPABASE:
+    if not (settings.DATABASE_URL.startswith("postgresql+pg8000://") and
+            settings.SUPABASE_URL.startswith("https://") and settings.SUPABASE_ANON_KEY and
+            settings.SUPABASE_SERVICE_ROLE_KEY and os.getenv("JWT_SECRET")):
+        raise RuntimeError("Configuration Supabase incomplète.")
+    settings.DEMO_MODE = False
