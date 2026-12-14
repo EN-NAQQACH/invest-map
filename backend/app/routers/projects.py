@@ -3,7 +3,9 @@ import uuid
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload, joinedload
+from app.config import settings
+from app.services import supabase
 from app.database import get_db
 from app.models.user import User
 from app.models.project import Project
@@ -34,34 +36,20 @@ class UpdateVersionRequest(BaseModel):
     region: Optional[str] = None
 
 def project_to_dict(project: Project, current_user: Optional[User], db: Session) -> dict:
-    current_version = None
-    if project.current_version_id:
-        current_version = db.query(ProjectVersion).filter(ProjectVersion.id == project.current_version_id).first()
-    if not current_version and project.versions:
-        current_version = project.versions[0]
-
-    # Reel publié associé
-    published_reel = db.query(Reel).filter(
-        Reel.project_id == project.id,
-        Reel.status == "published"
-    ).first()
-
-    # Statut d'autorisation investisseur
-    is_authorized = False
-    if current_user:
-        if current_user.role == "admin" or current_user.id == project.owner_id:
-            is_authorized = True
-        elif current_user.role == "investisseur":
-            auth = db.query(InvestorAuthorization).filter(
-                InvestorAuthorization.investor_id == current_user.id,
-                InvestorAuthorization.project_id == project.id,
-                InvestorAuthorization.status == "granted"
-            ).first()
-            if auth and current_user.investor_status == "validated":
-                is_authorized = True
-
-    # Dernier document
-    doc = db.query(Document).filter(Document.project_id == project.id).order_by(Document.created_at.desc()).first()
+    can_edit = bool(current_user and (current_user.role == "admin" or current_user.id == project.owner_id))
+    current_version = next((v for v in project.versions if v.id == project.current_version_id), None) if can_edit else None
+    if not current_version:
+        current_version = next((v for v in project.versions if can_edit or v.status == "published"), None)
+    published_reel = next((r for r in project.reels if r.status == "published"), None)
+    is_authorized = can_edit
+    if current_user and current_user.role == "investisseur" and current_user.investor_status == "validated":
+        is_authorized = any(a.investor_id == current_user.id and a.status == "granted"
+                            for a in project.authorizations)
+    doc = max((d for d in project.documents if current_version and d.version_id == current_version.id),
+              key=lambda d: d.created_at, default=None)
+    image = project.image_url
+    if settings.INVESTMAP_SUPABASE and image and image.startswith("project-images/"):
+        image = supabase.signed_url(image, "project-images", 900) if is_authorized else None
 
     return {
         "id": project.id,
@@ -72,7 +60,7 @@ def project_to_dict(project: Project, current_user: Optional[User], db: Session)
         "city": project.city,
         "stage": project.stage,
         "target_amount_dh": project.target_amount_dh,
-        "image_url": project.image_url,
+        "image_url": image,
         "reliability_score": project.reliability_score or "98/100",
         "cri_label": project.cri_label or "Fiche Publiée & Validée CRI",
         "status": project.status,
@@ -89,7 +77,7 @@ def project_to_dict(project: Project, current_user: Optional[User], db: Session)
             "target_amount_dh": current_version.target_amount_dh,
             "stage": current_version.stage,
             "status": current_version.status,
-            "admin_notes": current_version.admin_notes,
+            "admin_notes": current_version.admin_notes if can_edit else None,
             "extracted_facts": json.loads(current_version.extracted_facts or "{}"),
             "missing_fields": json.loads(current_version.missing_fields or "[]"),
             "clarification_questions": json.loads(current_version.clarification_questions or "[]")
@@ -120,7 +108,13 @@ def list_projects(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
-    query = db.query(Project)
+    query = db.query(Project).options(
+        joinedload(Project.owner), selectinload(Project.versions), selectinload(Project.reels),
+        selectinload(Project.documents).load_only(Document.id, Document.version_id, Document.created_at,
+            Document.file_name, Document.file_size_bytes, Document.processing_status, Document.page_count),
+    )
+    if current_user and current_user.role == "investisseur":
+        query = query.options(selectinload(Project.authorizations))
 
     # Filtrage par rôle :
     # Les investisseurs et visiteurs publics ne voient QUE les projets publiés.
