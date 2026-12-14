@@ -47,11 +47,15 @@ export default function AuthModal({
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
+  const [allowDemo, setAllowDemo] = useState(false);
+  const [notice, setNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
+      setNotice('');
+      fetch('/api/health').then(r => r.json()).then(data => setAllowDemo(data.supabase === false)).catch(() => setAllowDemo(false));
       setMode(initialMode);
       setStep(1);
       setError(null);
@@ -90,6 +94,12 @@ export default function AuthModal({
       };
 
       const res = await api.register(payload);
+      if (res.confirmation_required) {
+        setLoginEmail(payload.email);
+        setMode('login');
+        setNotice("Confirmez votre adresse depuis l’e-mail reçu, puis connectez-vous.");
+        return;
+      }
       onAuthSuccess(res.user);
       onClose();
     } catch (err) {
@@ -563,6 +573,7 @@ export default function AuthModal({
                 </div>
               )}
 
+              {notice && <p role="status" className="mb-4 text-sm text-emerald-800">{notice}</p>}
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Adresse email</label>
@@ -602,7 +613,7 @@ export default function AuthModal({
                 </button>
               </form>
 
-              {/* Fast fill helpers for jury / test profiles */}
+              {allowDemo && (
               <div className="mt-6 pt-6 border-t border-slate-100">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2 text-center">
                   Comptes de test pré-configurés
@@ -637,6 +648,7 @@ export default function AuthModal({
                 </div>
               </div>
 
+              )}
               <div className="mt-6 text-center">
                 <button
                   onClick={() => {

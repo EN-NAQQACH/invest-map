@@ -2,7 +2,9 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Header, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import text
+from app.services import supabase
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
@@ -42,6 +44,12 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
+def identity_profile(db, auth_id):
+    profile_id = db.scalar(text("SELECT id FROM investmap.users WHERE auth_id = CAST(:uid AS uuid)"),
+                           {"uid": auth_id})
+    return db.get(User, profile_id) if profile_id else None
+
+
 def get_current_user(
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db)
@@ -51,7 +59,15 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session non authentifiée. Veuillez vous connecter."
         )
-    token = authorization.split(" ")[1]
+    token = authorization[7:].strip()
+    if settings.INVESTMAP_SUPABASE:
+        result = supabase.request("GET", "/auth/v1/user", token=token)
+        if not result.is_success:
+            raise HTTPException(401, "Session Supabase expirée ou invalide.")
+        profile = identity_profile(db, result.json()["id"])
+        if not profile:
+            raise HTTPException(401, "Profil InvestMap non associé.")
+        return profile
     try:
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
         user_id = payload.get("sub")
@@ -71,15 +87,13 @@ def get_optional_current_user(
 ) -> Optional[User]:
     if not authorization or not authorization.startswith("Bearer "):
         return None
-    token = authorization.split(" ")[1]
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
-        user_id = payload.get("sub")
-        if not user_id:
-            return None
-        return db.query(User).filter(User.id == user_id).first()
-    except jwt.PyJWTError:
+        return get_current_user(authorization, db)
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise
         return None
+
 
 def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != "admin":
@@ -101,8 +115,7 @@ def user_to_dict(user: User) -> dict:
         "is_mre": user.is_mre
     }
 
-@router.post("/register", response_model=TokenResponse)
-def register(request: RegisterRequest, db: Session = Depends(get_db)):
+def create_profile(request: RegisterRequest, db: Session, auth_id=None):
     import uuid
     from app.models.project import Project
     from app.models.version import ProjectVersion
@@ -118,13 +131,13 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
     user_role = "investisseur" if request.role == "investisseur" else "porteur"
     new_user_id = f"usr-{user_role[:3]}-{str(uuid.uuid4())[:8]}"
 
-    # Statut KYC : validation automatique pour fluidifier l'expérience d'inscription
+    # La validation automatique est réservée aux profils de démonstration.
     user = User(
         id=new_user_id,
         email=request.email.strip().lower(),
         full_name=request.full_name.strip(),
         role=user_role,
-        investor_status="validated" if user_role == "investisseur" else "none",
+        investor_status=("pending" if auth_id else "validated") if user_role == "investisseur" else "none",
         organization=request.organization or (f"Diaspora MRE ({request.country_residence})" if request.is_mre else "Investisseur Indépendant"),
         bio=request.bio or f"Profil {user_role} inscrit sur InvestMap.",
         is_mre=bool(request.is_mre)
@@ -132,8 +145,10 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
     db.add(user)
     db.flush()
 
-    # Si investisseur, octroyer l'accès aux opportunités labellisées (ex : SmartDrop)
-    if user_role == "investisseur":
+    if auth_id:
+        db.execute(text("UPDATE investmap.users SET auth_id = CAST(:uid AS uuid) WHERE id = :id"),
+                   {"uid": auth_id, "id": user.id})
+    elif user_role == "investisseur":
         db.add(InvestorAuthorization(
             id=str(uuid.uuid4()),
             investor_id=user.id,
@@ -158,7 +173,7 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
             status="draft",
             owner_id=user.id,
             current_version_id=v_id,
-            image_url="/images/projects/smartdrop.jpg"
+            image_url=None if auth_id else "/images/projects/smartdrop.jpg"
         )
         db.add(new_project)
         db.add(ProjectVersion(
@@ -172,11 +187,63 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
+    return user
+
+
+class ConfirmationRequired(BaseModel):
+    confirmation_required: bool = True
+
+
+def cloud_session(db, data):
+    identity = data["user"]
+    if not identity.get("email_confirmed_at"):
+        raise HTTPException(403, "Confirmez votre adresse e-mail avant de vous connecter.")
+    profile = identity_profile(db, identity["id"])
+    if not profile:
+        # Metadata is user controlled. Only ordinary roles can be provisioned here.
+        meta = identity.get("user_metadata") or {}
+        fields = {k: meta[k] for k in RegisterRequest.model_fields
+                  if k in meta and k not in ("email", "password")}
+        fields.setdefault("full_name", identity["email"].split("@")[0])
+        fields.setdefault("role", "investisseur")
+        try:
+            form = RegisterRequest(email=identity["email"], password="", **fields)
+        except ValidationError:
+            raise HTTPException(400, "Profil invalide.") from None
+        profile = create_profile(form, db, identity["id"])
+    return TokenResponse(access_token=data["access_token"], user=user_to_dict(profile))
+
+
+@router.post("/register", response_model=TokenResponse | ConfirmationRequired)
+def register(request: RegisterRequest, db: Session = Depends(get_db)):
+    if settings.INVESTMAP_SUPABASE:
+        if request.role not in ("investisseur", "porteur") or len(request.password) < 6:
+            raise HTTPException(400, "Profil ou mot de passe invalide.")
+        result = supabase.request("POST", "/auth/v1/signup", json={
+            "email": request.email.strip().lower(), "password": request.password,
+            "data": request.model_dump(exclude={"email", "password"}, exclude_none=True),
+        })
+        if not result.is_success:
+            raise HTTPException(400, "Inscription impossible. Vérifiez vos informations ou réessayez plus tard.")
+        data = result.json()
+        if not data.get("access_token"):
+            return ConfirmationRequired()
+        return cloud_session(db, data)
+    user = create_profile(request, db)
     token = create_access_token(data={"sub": user.id, "role": user.role, "email": user.email})
     return TokenResponse(access_token=token, user=user_to_dict(user))
 
 @router.post("/login", response_model=TokenResponse)
 def login(request: LoginRequest, db: Session = Depends(get_db)):
+    if settings.INVESTMAP_SUPABASE:
+        if not request.password:
+            raise HTTPException(401, "Mot de passe requis.")
+        result = supabase.request("POST", "/auth/v1/token?grant_type=password", json={
+            "email": request.email.strip().lower(), "password": request.password,
+        })
+        if not result.is_success:
+            raise HTTPException(401, "Identifiants incorrects ou adresse e-mail non confirmée.")
+        return cloud_session(db, result.json())
     user = db.query(User).filter(User.email == request.email.strip().lower()).first()
     if not user:
         raise HTTPException(
@@ -189,6 +256,8 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/switch-demo-user", response_model=TokenResponse)
 def switch_demo_user(request: SwitchUserRequest, db: Session = Depends(get_db)):
+    if settings.INVESTMAP_SUPABASE:
+        raise HTTPException(404, "Mode démonstration désactivé.")
     user = db.query(User).filter(User.email == request.email).first()
     if not user:
         raise HTTPException(status_code=404, detail=f"Compte de démonstration '{request.email}' introuvable.")
@@ -202,5 +271,7 @@ def get_me(current_user: User = Depends(get_current_user)):
 
 @router.get("/demo-profiles")
 def get_demo_profiles(db: Session = Depends(get_db)):
+    if settings.INVESTMAP_SUPABASE:
+        return []
     users = db.query(User).all()
     return [user_to_dict(u) for u in users]
