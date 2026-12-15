@@ -54,6 +54,9 @@ fi
 
 # Domain for HTTPS: $DOMAIN wins, else reuse the one saved in .env
 DOMAIN="${DOMAIN:-$(grep -E '^DOMAIN=' .env | cut -d= -f2- || true)}"
+# Docker creates a directory at the bind-mount source if the file was
+# missing during a previous compose up — remove it so we can write the file
+[ -d Caddyfile ] && rm -rf Caddyfile
 if [ -n "$DOMAIN" ]; then
   grep -qE '^DOMAIN=' .env && sed -i "s|^DOMAIN=.*|DOMAIN=$DOMAIN|" .env || echo "DOMAIN=$DOMAIN" >> .env
   echo "==> Generating Caddyfile for https://$DOMAIN (Let's Encrypt)"
