@@ -1,0 +1,11 @@
+# Generated as ./Caddyfile by deploy-ec2.sh from the DOMAIN variable.
+# With a domain: automatic HTTPS (Let's Encrypt) + HTTP fallback by IP.
+# Example for DOMAIN=investmap.duckdns.org:
+#
+# investmap.duckdns.org {
+#     reverse_proxy frontend:80
+# }
+#
+# :80 {
+#     reverse_proxy frontend:80
+# }

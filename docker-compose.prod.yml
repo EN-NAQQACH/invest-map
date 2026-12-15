@@ -3,8 +3,10 @@
 #   cp .env.prod.example .env   # then fill in the secrets
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
-# Only Nginx (port 80) is exposed to the internet.
-# PostgreSQL and FastAPI stay on the internal Docker network.
+# Only Caddy (ports 80/443) is exposed to the internet. It terminates
+# HTTPS with an automatic Let's Encrypt certificate for $DOMAIN and
+# reverse-proxies to the Nginx frontend container.
+# PostgreSQL, FastAPI and Nginx stay on the internal Docker network.
 
 services:
   db:
@@ -51,10 +53,26 @@ services:
       dockerfile: Dockerfile
     container_name: investmap_frontend
     restart: unless-stopped
-    ports:
-      - "80:80"
+    expose:
+      - "80"
     depends_on:
       - backend
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: investmap_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

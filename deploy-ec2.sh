@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # InvestMap — one-shot deployment script for Ubuntu EC2 (AWS Free Tier)
 # Run on the instance:  bash deploy-ec2.sh
+# With a domain (automatic HTTPS via Caddy + Let's Encrypt):
+#   DOMAIN=investmap.duckdns.org bash deploy-ec2.sh
 set -euo pipefail
 
 REPO_URL="https://github.com/EN-NAQQACH/invest-map.git"
@@ -50,6 +52,29 @@ EOF
   chmod 600 .env
 fi
 
+# Domain for HTTPS: $DOMAIN wins, else reuse the one saved in .env
+DOMAIN="${DOMAIN:-$(grep -E '^DOMAIN=' .env | cut -d= -f2- || true)}"
+if [ -n "$DOMAIN" ]; then
+  grep -qE '^DOMAIN=' .env && sed -i "s|^DOMAIN=.*|DOMAIN=$DOMAIN|" .env || echo "DOMAIN=$DOMAIN" >> .env
+  echo "==> Generating Caddyfile for https://$DOMAIN (Let's Encrypt)"
+  cat > Caddyfile <<EOF
+$DOMAIN {
+    reverse_proxy frontend:80
+}
+
+:80 {
+    reverse_proxy frontend:80
+}
+EOF
+else
+  echo "==> No DOMAIN set: HTTP only, by IP address"
+  cat > Caddyfile <<'EOF'
+:80 {
+    reverse_proxy frontend:80
+}
+EOF
+fi
+
 # The host Nginx (default Ubuntu page) would block the frontend container
 # from binding port 80 — the containerized Nginx replaces it.
 if systemctl is-active --quiet nginx 2>/dev/null; then
@@ -70,7 +95,9 @@ for i in $(seq 1 30); do
   [ "$i" = 30 ] && { echo "Health check timed out — logs:"; $DOCKER compose -f docker-compose.prod.yml logs --tail=50; exit 1; }
 done
 
-PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || echo "<EC2-PUBLIC-IP>")
+IMDS_TOKEN=$(curl -s --max-time 3 -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60" || true)
+PUBLIC_IP=$(curl -s --max-time 3 -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4 || echo "<EC2-PUBLIC-IP>")
 echo
+[ -n "$DOMAIN" ] && echo "==> InvestMap is live:  https://$DOMAIN"
 echo "==> InvestMap is live:  http://$PUBLIC_IP"
 $DOCKER compose -f docker-compose.prod.yml ps
