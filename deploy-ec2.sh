@@ -10,7 +10,7 @@ APP_DIR="$HOME/invest-map"
 echo "==> Installing Docker (if needed)"
 if ! command -v docker >/dev/null 2>&1; then
   sudo apt-get update -y
-  sudo apt-get install -y docker.io docker-compose-v2 git openssl
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 git openssl
   sudo systemctl enable --now docker
   sudo usermod -aG docker "$USER" || true
 fi
@@ -48,6 +48,13 @@ DEMO_MODE=true
 GROQ_API_KEY=
 EOF
   chmod 600 .env
+fi
+
+# The host Nginx (default Ubuntu page) would block the frontend container
+# from binding port 80 — the containerized Nginx replaces it.
+if systemctl is-active --quiet nginx 2>/dev/null; then
+  echo "==> Stopping host Nginx (replaced by the frontend container)"
+  sudo systemctl disable --now nginx
 fi
 
 echo "==> Building and starting containers"
