@@ -1,0 +1,60 @@
+# InvestMap — production deployment on AWS EC2 (Mini Projet 2 : Cloud)
+# Usage on the EC2 instance:
+#   cp .env.prod.example .env   # then fill in the secrets
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Only Nginx (port 80) is exposed to the internet.
+# PostgreSQL and FastAPI stay on the internal Docker network.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: investmap_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-investmap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-investmap}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-investmap} -d ${POSTGRES_DB:-investmap}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: investmap_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+pg8000://${POSTGRES_USER:-investmap}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-investmap}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INVESTMAP_SUPABASE: "false"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      INVESTMAP_STORAGE_PATH: /app/storage
+      INVESTMAP_DATA_PATH: /app/data
+    volumes:
+      - ./storage:/app/storage
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: investmap_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

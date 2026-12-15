@@ -18,8 +18,15 @@ from app.services.pdf_generator import generate_smartdrop_pdf
 from app.config import settings
 
 def seed_database(force_reset: bool = False):
-    if settings.INVESTMAP_SUPABASE or not settings.DATABASE_URL.startswith("sqlite"):
-        raise RuntimeError("Réinitialisation réservée à la démonstration SQLite locale.")
+    # Supabase data is managed by the migration scripts, never seeded here.
+    # Local SQLite and the AWS PostgreSQL deployment both get the demo seed
+    # on first start (idempotent: skipped once the admin user exists).
+    if settings.INVESTMAP_SUPABASE:
+        if force_reset:
+            raise RuntimeError("Réinitialisation interdite en mode Supabase.")
+        return
+    if force_reset and not settings.DEMO_MODE:
+        raise RuntimeError("Réinitialisation réservée au mode démonstration.")
     init_db()
     db: Session = SessionLocal()
 
